@@ -78,7 +78,11 @@ public class Stax2ReaderAdapter
     /**
      * Content temporarily cached to be used for decoding typed content
      * that is in chunked mode (int/long/float/double arrays, base64
-     * encoded binary data)
+     * encoded binary data).
+     *<p>
+     * Is {@code null} if no chunked decode is in progress; empty if decoder
+     * got full right when content ran out, so that the end has not yet been
+     * reported to the caller.
      */
     protected String _typedContent;
 
@@ -336,6 +340,7 @@ public class Stax2ReaderAdapter
         int ptr = 0;
         int count = 0;
         String value = null;
+        boolean full = false;
 
         try {
             decode_loop:
@@ -358,6 +363,7 @@ public class Stax2ReaderAdapter
                 // Plus, can skip trailing space (or at end, just beyond it)
                 ++ptr;
                 if (tad.decodeValue(value)) {
+                    full = true;
                     break;
                 }
             }
@@ -369,9 +375,14 @@ public class Stax2ReaderAdapter
             Location loc = getLocation();
             throw new TypedXMLStreamException(value, iae.getMessage(), loc, iae);
         } finally {
-            int len = end-ptr;
-            // null works well as the marker for complete processing
-            _typedContent = (len < 1) ? null : input.substring(ptr);
+            // If all content was used up (note: ptr may be one past the end),
+            // null works well as the marker for complete processing: but if
+            // decoder got full first, end is yet to be reported, so use empty
+            if (ptr < end) {
+                _typedContent = input.substring(ptr);
+            } else {
+                _typedContent = full ? "" : null;
+            }
         }
         return (count < 1) ? -1 : count;
     }
