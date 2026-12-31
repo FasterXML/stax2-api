@@ -61,6 +61,37 @@ class Stax2ReaderAdapterTest
         assertEquals(EXPECTED_ABANDONED, walkAbandoned(true));
     }
 
+    // [stax2-api#68]: END_ELEMENT must be reported regardless of what (if anything) is left unread
+    @Test
+    void endElementAfterPartialChunkedRead() throws Exception
+    {
+        for (String content : new String[] { "1 2", "1 2 ", "1 2  ", "1 2 3" }) {
+            for (boolean useNextTag : new boolean[] { false, true }) {
+                XMLStreamReader2 sr = adapterAtA(content);
+                assertEquals(2, sr.readElementAsIntArray(new int[2], 0, 2));
+                assertEquals(Arrays.asList("</a> 2", "<b> 2", "</b> 2", "</root> 1"),
+                        collectTags(sr, 4, useNextTag),
+                        "content '"+content+"', useNextTag: "+useNextTag);
+            }
+        }
+    }
+
+    // But once caller has been told about the end with -1, END_ELEMENT is not to be repeated
+    @Test
+    void noExtraEndElementAfterCompleteChunkedRead() throws Exception
+    {
+        for (String content : new String[] { "", "  ", "1", "1 2", "1 2  ", "1 2 3" }) {
+            for (boolean useNextTag : new boolean[] { false, true }) {
+                XMLStreamReader2 sr = adapterAtA(content);
+                int[] buffer = new int[2];
+                while (sr.readElementAsIntArray(buffer, 0, 2) != -1) { }
+                assertEquals(Arrays.asList("<b> 2", "</b> 2", "</root> 1"),
+                        collectTags(sr, 3, useNextTag),
+                        "content '"+content+"', useNextTag: "+useNextTag);
+            }
+        }
+    }
+
     /*
     ///////////////////////////////////////////
     // Helper methods
@@ -72,6 +103,15 @@ class Stax2ReaderAdapterTest
         // not wrapIfNecessary(): must be the adapter even if a Stax2 impl is on classpath
         return new Stax2ReaderAdapter(XMLInputFactory.newInstance()
                 .createXMLStreamReader(new StringReader(xml)));
+    }
+
+    // Adapter positioned at START_ELEMENT of "a", with given content
+    private static XMLStreamReader2 adapterAtA(String content) throws XMLStreamException
+    {
+        XMLStreamReader2 sr = adapterFor("<root><a>"+content+"</a><b/></root>");
+        sr.nextTag();
+        sr.nextTag();
+        return sr;
     }
 
     private static List<String> walk(boolean useNextTag) throws XMLStreamException

@@ -82,6 +82,13 @@ public class Stax2ReaderAdapter
      */
     protected String _typedContent;
 
+    /**
+     * Whether a chunked decode was started, but its end has not yet been
+     * reported to the caller. Separate from {@link #_typedContent}, which is
+     * cleared as soon as there is no more content to decode.
+     */
+    private boolean _endElementPending;
+
     /*
     ///////////////////////////////////////////////////////////////////////
     // Life-cycle methods
@@ -120,7 +127,8 @@ public class Stax2ReaderAdapter
         /* First special check: are we in the middle of chunked
          * decode operation? If so, we'll just end it...
          */
-        if (_typedContent != null) {
+        if (_endElementPending) {
+            _endElementPending = false;
             _typedContent = null;
             return XMLStreamConstants.END_ELEMENT;
         }
@@ -137,7 +145,8 @@ public class Stax2ReaderAdapter
     public int nextTag() throws XMLStreamException
     {
         // As with next(): if in the middle of chunked decode, just end it
-        if (_typedContent != null) {
+        if (_endElementPending) {
+            _endElementPending = false;
             _typedContent = null;
             return XMLStreamConstants.END_ELEMENT;
         }
@@ -319,12 +328,14 @@ public class Stax2ReaderAdapter
         if (_typedContent == null) { // nope, not yet (or not any more?)
             int type = getEventType();
             if (type == END_ELEMENT) { // already done
+                _endElementPending = false;
                 return -1;
             }
             if (type != START_ELEMENT) {
                 throw new IllegalStateException("First call to readElementAsArray() must be for a START_ELEMENT");
             }
             _typedContent = getElementText();
+            _endElementPending = true;
             /* This will move current event to END_ELEMENT, too...
              * But should we mask it (and claim it's, say, CHARACTERS)
              * or expose as is? For now, let's do latter, simplest
@@ -373,7 +384,11 @@ public class Stax2ReaderAdapter
             // null works well as the marker for complete processing
             _typedContent = (len < 1) ? null : input.substring(ptr);
         }
-        return (count < 1) ? -1 : count;
+        if (count < 1) {
+            _endElementPending = false;
+            return -1;
+        }
+        return count;
     }
 
     /*
