@@ -7,7 +7,6 @@ pull-parser API of JDK, added in JDK 6.
 
 [![Build Status](https://travis-ci.org/FasterXML/stax2-api.svg)](https://travis-ci.org/FasterXML/stax2-api)
 
-
 ## Support
 
 Stax2 API is implemented natively by following Stax XML implementations:
@@ -30,11 +29,13 @@ to implement full Stax2 support.
 
 Maven dependency is defined as:
 
-    <dependency>
-      <groupId>org.codehaus.woodstox</groupId>
-      <artifactId>stax2-api</artifactId>
-      <version>4.3.1</version>
-    </dependency>
+```xml
+<dependency>
+    <groupId>org.codehaus.woodstox</groupId>
+    <artifactId>stax2-api</artifactId>
+    <version>4.3.2</version>
+</dependency>
+````
 
 Jars can be found from [Central Maven repo](http://repo1.maven.org/maven2/org/codehaus/woodstox/stax2-api/).
 
