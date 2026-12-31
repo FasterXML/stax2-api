@@ -1,6 +1,7 @@
 package org.codehaus.stax2.ri;
 
 import java.io.StringReader;
+import java.io.StringWriter;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
@@ -14,6 +15,9 @@ import org.junit.jupiter.api.Test;
 import org.codehaus.stax2.XMLStreamReader2;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
  * Tests for state {@link Stax2ReaderAdapter} keeps on top of the wrapped reader, which has to be updated by every
@@ -104,6 +108,101 @@ class Stax2ReaderAdapterTest
                         "content '"+content+"', useNextTag: "+useNextTag);
             }
         }
+    }
+
+    // [stax2-api#70]: reading until END_ELEMENT must give all values
+    @Test
+    void chunkedReadUntilEndElement() throws Exception
+    {
+        for (String content : new String[] { "1", "1 2", "1 2 3", "1 2 3 4", "1 2 3 4 5" }) {
+            XMLStreamReader2 sr = adapterAtA(content);
+            StringBuilder values = new StringBuilder();
+            int[] buffer = new int[2];
+            do {
+                int count = sr.readElementAsIntArray(buffer, 0, 2);
+                for (int i = 0; i < count; ++i) {
+                    values.append(values.length() == 0 ? "" : " ").append(buffer[i]);
+                }
+            } while (sr.getEventType() != XMLStreamConstants.END_ELEMENT);
+            assertEquals(content, values.toString());
+        }
+    }
+
+    // [stax2-api#70]: end not reached yet if array was filled, even if no content is left
+    @Test
+    void stateDuringChunkedRead() throws Exception
+    {
+        for (String content : new String[] { "1 2", "1 2  ", "1 2 3" }) {
+            XMLStreamReader2 sr = adapterAtA(content);
+            sr.readElementAsIntArray(new int[2], 0, 2);
+
+            assertEquals(XMLStreamConstants.CHARACTERS, sr.getEventType(), content);
+            assertTrue(sr.isCharacters());
+            assertTrue(sr.hasText());
+            assertFalse(sr.isStartElement());
+            assertFalse(sr.isEndElement());
+            assertFalse(sr.isWhiteSpace());
+            assertFalse(sr.hasName());
+            assertEquals(2, sr.getDepth());
+            sr.require(XMLStreamConstants.CHARACTERS, null, null);
+            assertThrows(XMLStreamException.class,
+                    () -> sr.require(XMLStreamConstants.END_ELEMENT, null, null));
+            assertThrows(XMLStreamException.class,
+                    () -> sr.require(XMLStreamConstants.CHARACTERS, null, "a"));
+
+            assertEquals(XMLStreamConstants.END_ELEMENT, sr.next());
+            assertEquals(XMLStreamConstants.END_ELEMENT, sr.getEventType());
+            assertTrue(sr.isEndElement());
+            assertFalse(sr.isCharacters());
+            assertFalse(sr.hasText());
+            assertTrue(sr.hasName());
+            assertEquals(2, sr.getDepth());
+            sr.require(XMLStreamConstants.END_ELEMENT, null, "a");
+        }
+    }
+
+    // [stax2-api#70]: text is what is yet to be decoded
+    @Test
+    void textDuringChunkedRead() throws Exception
+    {
+        XMLStreamReader2 sr = adapterAtA("1 2 345 6");
+        sr.readElementAsIntArray(new int[2], 0, 2);
+
+        assertEquals("345 6", sr.getText());
+        assertEquals(5, sr.getTextLength());
+        assertEquals("345 6", new String(sr.getTextCharacters(), sr.getTextStart(), sr.getTextLength()));
+        StringWriter sw = new StringWriter();
+        assertEquals(5, sr.getText(sw, true));
+        assertEquals("345 6", sw.toString());
+
+        char[] buffer = new char[4];
+        assertEquals(2, sr.getTextCharacters(1, buffer, 1, 2));
+        assertEquals("45", new String(buffer, 1, 2));
+        assertEquals(1, sr.getTextCharacters(4, buffer, 0, 4));
+        assertEquals('6', buffer[0]);
+        assertEquals(0, sr.getTextCharacters(5, buffer, 0, 4));
+        assertThrows(IndexOutOfBoundsException.class, () -> sr.getTextCharacters(-1, buffer, 0, 1));
+
+        // and accessing it must not affect the read
+        int[] rest = new int[3];
+        assertEquals(2, sr.readElementAsIntArray(rest, 0, 3));
+        assertEquals(345, rest[0]);
+        assertEquals(6, rest[1]);
+        assertThrows(IllegalStateException.class, () -> sr.getText());
+
+        XMLStreamReader2 sr2 = adapterAtA("1 2");
+        sr2.readElementAsIntArray(new int[2], 0, 2);
+        assertEquals("", sr2.getText());
+        assertEquals(0, sr2.getTextLength());
+    }
+
+    @Test
+    void binaryReadDuringChunkedRead() throws Exception
+    {
+        XMLStreamReader2 sr = adapterAtA("1 2 3333");
+        sr.readElementAsIntArray(new int[2], 0, 2);
+        assertEquals(-1, sr.readElementAsBinary(new byte[8], 0, 8));
+        assertEquals(XMLStreamConstants.END_ELEMENT, sr.getEventType());
     }
 
     /*
