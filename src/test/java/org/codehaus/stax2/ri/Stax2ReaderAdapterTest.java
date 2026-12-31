@@ -133,8 +133,7 @@ class Stax2ReaderAdapterTest
     void stateDuringChunkedRead() throws Exception
     {
         for (String content : new String[] { "1 2", "1 2  ", "1 2 3" }) {
-            XMLStreamReader2 sr = adapterAtA(content);
-            sr.readElementAsIntArray(new int[2], 0, 2);
+            XMLStreamReader2 sr = adapterAfterPartialRead(content);
 
             assertEquals(XMLStreamConstants.CHARACTERS, sr.getEventType(), content);
             assertTrue(sr.isCharacters());
@@ -165,8 +164,7 @@ class Stax2ReaderAdapterTest
     @Test
     void textDuringChunkedRead() throws Exception
     {
-        XMLStreamReader2 sr = adapterAtA("1 2 345 6");
-        sr.readElementAsIntArray(new int[2], 0, 2);
+        XMLStreamReader2 sr = adapterAfterPartialRead("1 2 345 6");
 
         assertEquals("345 6", sr.getText());
         assertEquals(5, sr.getTextLength());
@@ -190,8 +188,7 @@ class Stax2ReaderAdapterTest
         assertEquals(6, rest[1]);
         assertThrows(IllegalStateException.class, () -> sr.getText());
 
-        XMLStreamReader2 sr2 = adapterAtA("1 2");
-        sr2.readElementAsIntArray(new int[2], 0, 2);
+        XMLStreamReader2 sr2 = adapterAfterPartialRead("1 2");
         assertEquals("", sr2.getText());
         assertEquals(0, sr2.getTextLength());
     }
@@ -199,8 +196,7 @@ class Stax2ReaderAdapterTest
     @Test
     void binaryReadDuringChunkedRead() throws Exception
     {
-        XMLStreamReader2 sr = adapterAtA("1 2 3333");
-        sr.readElementAsIntArray(new int[2], 0, 2);
+        XMLStreamReader2 sr = adapterAfterPartialRead("1 2 3333");
         assertEquals(-1, sr.readElementAsBinary(new byte[8], 0, 8));
         assertEquals(XMLStreamConstants.END_ELEMENT, sr.getEventType());
     }
@@ -227,6 +223,14 @@ class Stax2ReaderAdapterTest
         return sr;
     }
 
+    // Same, but with 2 ints already read, filling the array
+    private static XMLStreamReader2 adapterAfterPartialRead(String content) throws XMLStreamException
+    {
+        XMLStreamReader2 sr = adapterAtA(content);
+        assertEquals(2, sr.readElementAsIntArray(new int[2], 0, 2));
+        return sr;
+    }
+
     private static List<String> walk(boolean useNextTag) throws XMLStreamException
     {
         return collectTags(adapterFor(XML), EXPECTED.size(), useNextTag);
@@ -234,8 +238,7 @@ class Stax2ReaderAdapterTest
 
     private static List<String> walkAbandoned(String content, boolean useNextTag) throws XMLStreamException
     {
-        XMLStreamReader2 sr = adapterAtA(content);
-        assertEquals(2, sr.readElementAsIntArray(new int[2], 0, 2));
+        XMLStreamReader2 sr = adapterAfterPartialRead(content);
         return collectTags(sr, EXPECTED_ABANDONED.size(), useNextTag);
     }
 

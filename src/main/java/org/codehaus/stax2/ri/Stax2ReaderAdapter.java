@@ -928,8 +928,8 @@ public class Stax2ReaderAdapter
     {
         // 16-Jun-2008, tatus: Need to compensate for the fact
         //   that END_ELEMENT decrements "too early"
-        // (and since chunked decode masks END_ELEMENT, need to check that too)
-        if (_typedContent != null || getEventType() == END_ELEMENT) {
+        // (note: of wrapped reader, since chunked decode masks END_ELEMENT)
+        if (super.getEventType() == END_ELEMENT) {
             return _depth+1;
         }
         return _depth;
