@@ -67,41 +67,37 @@ class Stax2ReaderAdapterTest
     ///////////////////////////////////////////
      */
 
-    private static List<String> walk(boolean useNextTag) throws XMLStreamException
+    private static XMLStreamReader2 adapterFor(String xml) throws XMLStreamException
     {
         // not wrapIfNecessary(): must be the adapter even if a Stax2 impl is on classpath
-        XMLStreamReader2 sr = new Stax2ReaderAdapter(XMLInputFactory.newInstance()
-                .createXMLStreamReader(new StringReader(XML)));
-        List<String> result = new ArrayList<>();
-        for (int i = 0; i < EXPECTED.size(); ) {
-            int type = useNextTag ? sr.nextTag() : sr.next();
-            if (type == XMLStreamConstants.START_ELEMENT) {
-                result.add("<"+sr.getLocalName()+"> "+sr.getDepth());
-                ++i;
-            } else if (type == XMLStreamConstants.END_ELEMENT) {
-                result.add("</"+sr.getLocalName()+"> "+sr.getDepth());
-                ++i;
-            }
-        }
-        return result;
+        return new Stax2ReaderAdapter(XMLInputFactory.newInstance()
+                .createXMLStreamReader(new StringReader(xml)));
+    }
+
+    private static List<String> walk(boolean useNextTag) throws XMLStreamException
+    {
+        return collectTags(adapterFor(XML), EXPECTED.size(), useNextTag);
     }
 
     private static List<String> walkAbandoned(boolean useNextTag) throws XMLStreamException
     {
-        XMLStreamReader2 sr = new Stax2ReaderAdapter(XMLInputFactory.newInstance()
-                .createXMLStreamReader(new StringReader(XML_ABANDONED)));
+        XMLStreamReader2 sr = adapterFor(XML_ABANDONED);
         sr.nextTag();
         sr.nextTag();
         assertEquals(2, sr.readElementAsIntArray(new int[2], 0, 2));
+        return collectTags(sr, EXPECTED_ABANDONED.size(), useNextTag);
+    }
+
+    private static List<String> collectTags(XMLStreamReader2 sr, int count, boolean useNextTag)
+        throws XMLStreamException
+    {
         List<String> result = new ArrayList<>();
-        for (int i = 0; i < EXPECTED_ABANDONED.size(); ) {
+        while (result.size() < count) {
             int type = useNextTag ? sr.nextTag() : sr.next();
             if (type == XMLStreamConstants.START_ELEMENT) {
                 result.add("<"+sr.getLocalName()+"> "+sr.getDepth());
-                ++i;
             } else if (type == XMLStreamConstants.END_ELEMENT) {
                 result.add("</"+sr.getLocalName()+"> "+sr.getDepth());
-                ++i;
             }
         }
         return result;

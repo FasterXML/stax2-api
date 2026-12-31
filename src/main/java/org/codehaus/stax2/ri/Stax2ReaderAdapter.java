@@ -125,13 +125,7 @@ public class Stax2ReaderAdapter
             return XMLStreamConstants.END_ELEMENT;
         }
 
-        int type = super.next();
-        if (type == XMLStreamConstants.START_ELEMENT) {
-            ++_depth;
-        } else if (type == XMLStreamConstants.END_ELEMENT) {
-            --_depth;
-        }
-        return type;
+        return _updateDepth(super.next());
     }
 
     /**
@@ -149,7 +143,16 @@ public class Stax2ReaderAdapter
         }
 
         // Tags are all we can get; anything skipped does not affect depth
-        int type = super.nextTag();
+        return _updateDepth(super.nextTag());
+    }
+
+    /**
+     * Adjusts depth for an event the wrapped reader just advanced to.
+     *
+     * @return Event type passed in
+     */
+    private int _updateDepth(int type)
+    {
         if (type == XMLStreamConstants.START_ELEMENT) {
             ++_depth;
         } else if (type == XMLStreamConstants.END_ELEMENT) {
