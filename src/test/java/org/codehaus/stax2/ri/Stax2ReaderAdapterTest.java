@@ -35,6 +35,10 @@ class Stax2ReaderAdapterTest
     private static final List<String> EXPECTED_ABANDONED = Arrays.asList(
         "</a> 2", "<b> 2", "</b> 2", "</root> 1");
 
+    // Same, but with end of "a" already reached by the read
+    private static final List<String> EXPECTED_AFTER_A = Arrays.asList(
+        "<b> 2", "</b> 2", "</root> 1");
+
     @Test
     void depthWithNext() throws Exception
     {
@@ -59,7 +63,8 @@ class Stax2ReaderAdapterTest
         assertEquals(EXPECTED_ABANDONED, walkAbandoned("1 2 3 4 5", true));
     }
 
-    // [stax2-api#68]: END_ELEMENT must be reported regardless of what (if anything) is left unread
+    // [stax2-api#68]: if array gets filled, END_ELEMENT must be reported regardless of what
+    // (if anything) is left unread
     @Test
     void endElementAfterPartialChunkedRead() throws Exception
     {
@@ -71,7 +76,22 @@ class Stax2ReaderAdapterTest
         }
     }
 
-    // But once caller has been told about the end with -1, END_ELEMENT is not to be repeated
+    // But if array is not filled, the end was reached already: END_ELEMENT is not to be repeated
+    @Test
+    void noExtraEndElementIfArrayNotFilled() throws Exception
+    {
+        for (String content : new String[] { "1 2", "1 2 ", "1 2  " }) {
+            for (boolean useNextTag : new boolean[] { false, true }) {
+                XMLStreamReader2 sr = adapterAtA(content);
+                assertEquals(2, sr.readElementAsIntArray(new int[3], 0, 3));
+                assertEquals(XMLStreamConstants.END_ELEMENT, sr.getEventType());
+                assertEquals(EXPECTED_AFTER_A, collectTags(sr, EXPECTED_AFTER_A.size(), useNextTag),
+                        "content '"+content+"', useNextTag: "+useNextTag);
+            }
+        }
+    }
+
+    // Same if caller has been told about the end with -1, END_ELEMENT is not to be repeated
     @Test
     void noExtraEndElementAfterCompleteChunkedRead() throws Exception
     {
@@ -80,8 +100,7 @@ class Stax2ReaderAdapterTest
                 XMLStreamReader2 sr = adapterAtA(content);
                 int[] buffer = new int[2];
                 while (sr.readElementAsIntArray(buffer, 0, 2) != -1) { }
-                assertEquals(Arrays.asList("<b> 2", "</b> 2", "</root> 1"),
-                        collectTags(sr, 3, useNextTag),
+                assertEquals(EXPECTED_AFTER_A, collectTags(sr, EXPECTED_AFTER_A.size(), useNextTag),
                         "content '"+content+"', useNextTag: "+useNextTag);
             }
         }

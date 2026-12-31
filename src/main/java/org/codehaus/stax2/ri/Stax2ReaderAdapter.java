@@ -80,9 +80,9 @@ public class Stax2ReaderAdapter
      * that is in chunked mode (int/long/float/double arrays, base64
      * encoded binary data).
      *<p>
-     * Is {@code null} if no chunked decode is in progress; empty if all
-     * content has been decoded but the end has not yet been reported to
-     * the caller.
+     * Is {@code null} if no chunked decode is in progress; empty if decoder
+     * got full right when content ran out, so that the end has not yet been
+     * reported to the caller.
      */
     protected String _typedContent;
 
@@ -340,6 +340,7 @@ public class Stax2ReaderAdapter
         int ptr = 0;
         int count = 0;
         String value = null;
+        boolean full = false;
 
         try {
             decode_loop:
@@ -362,6 +363,7 @@ public class Stax2ReaderAdapter
                 // Plus, can skip trailing space (or at end, just beyond it)
                 ++ptr;
                 if (tad.decodeValue(value)) {
+                    full = true;
                     break;
                 }
             }
@@ -373,15 +375,16 @@ public class Stax2ReaderAdapter
             Location loc = getLocation();
             throw new TypedXMLStreamException(value, iae.getMessage(), loc, iae);
         } finally {
-            // Empty, not null, if all decoded: end is yet to be reported
-            // (note: ptr may be one past the end)
-            _typedContent = (ptr < end) ? input.substring(ptr) : "";
+            // If all content was used up (note: ptr may be one past the end),
+            // null works well as the marker for complete processing: but if
+            // decoder got full first, end is yet to be reported, so use empty
+            if (ptr < end) {
+                _typedContent = input.substring(ptr);
+            } else {
+                _typedContent = full ? "" : null;
+            }
         }
-        if (count < 1) { // caller now knows about the end
-            _typedContent = null;
-            return -1;
-        }
-        return count;
+        return (count < 1) ? -1 : count;
     }
 
     /*
