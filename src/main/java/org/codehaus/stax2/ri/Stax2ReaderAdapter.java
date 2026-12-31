@@ -78,16 +78,13 @@ public class Stax2ReaderAdapter
     /**
      * Content temporarily cached to be used for decoding typed content
      * that is in chunked mode (int/long/float/double arrays, base64
-     * encoded binary data)
+     * encoded binary data).
+     *<p>
+     * Is {@code null} if no chunked decode is in progress; empty if all
+     * content has been decoded but the end has not yet been reported to
+     * the caller.
      */
     protected String _typedContent;
-
-    /**
-     * Whether a chunked decode was started, but its end has not yet been
-     * reported to the caller. Separate from {@link #_typedContent}, which is
-     * cleared as soon as there is no more content to decode.
-     */
-    private boolean _endElementPending;
 
     /*
     ///////////////////////////////////////////////////////////////////////
@@ -127,8 +124,7 @@ public class Stax2ReaderAdapter
         /* First special check: are we in the middle of chunked
          * decode operation? If so, we'll just end it...
          */
-        if (_endElementPending) {
-            _endElementPending = false;
+        if (_typedContent != null) {
             _typedContent = null;
             return XMLStreamConstants.END_ELEMENT;
         }
@@ -145,8 +141,7 @@ public class Stax2ReaderAdapter
     public int nextTag() throws XMLStreamException
     {
         // As with next(): if in the middle of chunked decode, just end it
-        if (_endElementPending) {
-            _endElementPending = false;
+        if (_typedContent != null) {
             _typedContent = null;
             return XMLStreamConstants.END_ELEMENT;
         }
@@ -328,14 +323,12 @@ public class Stax2ReaderAdapter
         if (_typedContent == null) { // nope, not yet (or not any more?)
             int type = getEventType();
             if (type == END_ELEMENT) { // already done
-                _endElementPending = false;
                 return -1;
             }
             if (type != START_ELEMENT) {
                 throw new IllegalStateException("First call to readElementAsArray() must be for a START_ELEMENT");
             }
             _typedContent = getElementText();
-            _endElementPending = true;
             /* This will move current event to END_ELEMENT, too...
              * But should we mask it (and claim it's, say, CHARACTERS)
              * or expose as is? For now, let's do latter, simplest
@@ -380,12 +373,12 @@ public class Stax2ReaderAdapter
             Location loc = getLocation();
             throw new TypedXMLStreamException(value, iae.getMessage(), loc, iae);
         } finally {
-            int len = end-ptr;
-            // null works well as the marker for complete processing
-            _typedContent = (len < 1) ? null : input.substring(ptr);
+            // Empty, not null, if all decoded: end is yet to be reported
+            // (note: ptr may be one past the end)
+            _typedContent = (ptr < end) ? input.substring(ptr) : "";
         }
-        if (count < 1) {
-            _endElementPending = false;
+        if (count < 1) { // caller now knows about the end
+            _typedContent = null;
             return -1;
         }
         return count;

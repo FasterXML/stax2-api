@@ -32,8 +32,6 @@ class Stax2ReaderAdapterTest
         "<root> 1", "<a> 2", "<b> 3", "</b> 3", "</a> 2", "<c> 2", "</c> 2", "</root> 1");
 
     // Element "a" is only partially read as an int array before moving on
-    private static final String XML_ABANDONED = "<root><a>1 2 3 4 5</a> <b/></root>";
-
     private static final List<String> EXPECTED_ABANDONED = Arrays.asList(
         "</a> 2", "<b> 2", "</b> 2", "</root> 1");
 
@@ -52,13 +50,13 @@ class Stax2ReaderAdapterTest
     @Test
     void depthAfterAbandonedChunkedReadWithNext() throws Exception
     {
-        assertEquals(EXPECTED_ABANDONED, walkAbandoned(false));
+        assertEquals(EXPECTED_ABANDONED, walkAbandoned("1 2 3 4 5", false));
     }
 
     @Test
     void depthAfterAbandonedChunkedReadWithNextTag() throws Exception
     {
-        assertEquals(EXPECTED_ABANDONED, walkAbandoned(true));
+        assertEquals(EXPECTED_ABANDONED, walkAbandoned("1 2 3 4 5", true));
     }
 
     // [stax2-api#68]: END_ELEMENT must be reported regardless of what (if anything) is left unread
@@ -67,10 +65,7 @@ class Stax2ReaderAdapterTest
     {
         for (String content : new String[] { "1 2", "1 2 ", "1 2  ", "1 2 3" }) {
             for (boolean useNextTag : new boolean[] { false, true }) {
-                XMLStreamReader2 sr = adapterAtA(content);
-                assertEquals(2, sr.readElementAsIntArray(new int[2], 0, 2));
-                assertEquals(Arrays.asList("</a> 2", "<b> 2", "</b> 2", "</root> 1"),
-                        collectTags(sr, 4, useNextTag),
+                assertEquals(EXPECTED_ABANDONED, walkAbandoned(content, useNextTag),
                         "content '"+content+"', useNextTag: "+useNextTag);
             }
         }
@@ -108,7 +103,7 @@ class Stax2ReaderAdapterTest
     // Adapter positioned at START_ELEMENT of "a", with given content
     private static XMLStreamReader2 adapterAtA(String content) throws XMLStreamException
     {
-        XMLStreamReader2 sr = adapterFor("<root><a>"+content+"</a><b/></root>");
+        XMLStreamReader2 sr = adapterFor("<root><a>"+content+"</a> <b/></root>");
         sr.nextTag();
         sr.nextTag();
         return sr;
@@ -119,11 +114,9 @@ class Stax2ReaderAdapterTest
         return collectTags(adapterFor(XML), EXPECTED.size(), useNextTag);
     }
 
-    private static List<String> walkAbandoned(boolean useNextTag) throws XMLStreamException
+    private static List<String> walkAbandoned(String content, boolean useNextTag) throws XMLStreamException
     {
-        XMLStreamReader2 sr = adapterFor(XML_ABANDONED);
-        sr.nextTag();
-        sr.nextTag();
+        XMLStreamReader2 sr = adapterAtA(content);
         assertEquals(2, sr.readElementAsIntArray(new int[2], 0, 2));
         return collectTags(sr, EXPECTED_ABANDONED.size(), useNextTag);
     }
