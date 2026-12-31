@@ -36,8 +36,10 @@ public class StartDocumentEventImpl
             }
             mVersion = version;
         }
-        mEncodingScheme = r.getCharacterEncodingScheme();
-        mEncodingSet = (mEncodingScheme != null && mEncodingScheme.length() > 0);
+        String encoding = r.getCharacterEncodingScheme();
+        mEncodingSet = (encoding != null && encoding.length() > 0);
+        // An input encoding can be known even without an encoding declaration.
+        mEncodingScheme = mEncodingSet ? encoding : encodingOrDefault(r.getEncoding());
         mSystemId = (loc != null) ? loc.getSystemId() : "";
     }
 
@@ -64,12 +66,16 @@ public class StartDocumentEventImpl
                                   boolean standaloneSet, boolean isStandalone)
     {
         super(loc);
-        mEncodingScheme = encoding;
+        mEncodingScheme = encodingOrDefault(encoding);
         mEncodingSet = (encoding != null && encoding.length() > 0);
         mVersion = version;
         mStandaloneSet = standaloneSet;
         mIsStandalone = isStandalone;
         mSystemId = "";
+    }
+
+    private static String encodingOrDefault(String encoding) {
+        return (encoding == null || encoding.isEmpty()) ? "UTF-8" : encoding;
     }
 
     @Override
