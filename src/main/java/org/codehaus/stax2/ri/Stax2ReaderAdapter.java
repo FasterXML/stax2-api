@@ -83,6 +83,8 @@ public class Stax2ReaderAdapter
      * Is {@code null} if no chunked decode is in progress; empty if decoder
      * got full right when content ran out, so that the end has not yet been
      * reported to the caller.
+     * While not {@code null}, current event is reported as CHARACTERS with
+     * this as its text, although the wrapped reader is already at END_ELEMENT.
      */
     protected String _typedContent;
 
@@ -177,6 +179,99 @@ public class Stax2ReaderAdapter
             --_depth;
         }
         return text;
+    }
+
+    // // // Methods that need to hide END_ELEMENT of the wrapped reader during
+    // // // chunked decode (isStartElement(), isWhiteSpace() return false either way)
+
+    @Override
+    public int getEventType()
+    {
+        return (_typedContent != null) ? CHARACTERS : super.getEventType();
+    }
+
+    @Override
+    public boolean isCharacters()
+    {
+        return (_typedContent != null) || super.isCharacters();
+    }
+
+    @Override
+    public boolean isEndElement()
+    {
+        return (_typedContent == null) && super.isEndElement();
+    }
+
+    @Override
+    public boolean hasName()
+    {
+        return (_typedContent == null) && super.hasName();
+    }
+
+    @Override
+    public boolean hasText()
+    {
+        return (_typedContent != null) || super.hasText();
+    }
+
+    @Override
+    public void require(int type, String nsUri, String localName) throws XMLStreamException
+    {
+        if (_typedContent == null) {
+            super.require(type, nsUri, localName);
+            return;
+        }
+        if (type != CHARACTERS) {
+            throw new XMLStreamException("Required type "+Stax2Util.eventTypeDesc(type)
+                    +", current type "+Stax2Util.eventTypeDesc(CHARACTERS), getLocation());
+        }
+        if (nsUri != null || localName != null) {
+            throw new XMLStreamException("Required a non-null namespace URI or local name, but current event ("
+                    +Stax2Util.eventTypeDesc(CHARACTERS)+") has neither", getLocation());
+        }
+    }
+
+    @Override
+    public String getText()
+    {
+        return (_typedContent != null) ? _typedContent : super.getText();
+    }
+
+    @Override
+    public char[] getTextCharacters()
+    {
+        return (_typedContent != null) ? _typedContent.toCharArray() : super.getTextCharacters();
+    }
+
+    @Override
+    public int getTextCharacters(int sourceStart, char[] target, int targetStart, int len)
+        throws XMLStreamException
+    {
+        if (_typedContent == null) {
+            return super.getTextCharacters(sourceStart, target, targetStart, len);
+        }
+        if ((sourceStart | targetStart | len) < 0) {
+            throw new IndexOutOfBoundsException("Invalid arguments: sourceStart="+sourceStart
+                    +", targetStart="+targetStart+", length="+len);
+        }
+        len = Math.min(len, _typedContent.length() - sourceStart);
+        if (len <= 0) {
+            return 0;
+        }
+        _typedContent.getChars(sourceStart, sourceStart+len, target, targetStart);
+        return len;
+    }
+
+    @Override
+    public int getTextStart()
+    {
+        return (_typedContent != null) ? 0 : super.getTextStart();
+    }
+
+    @Override
+    public int getTextLength()
+    {
+        return (_typedContent != null) ? _typedContent.length() : super.getTextLength();
     }
     
     /*
@@ -328,11 +423,9 @@ public class Stax2ReaderAdapter
             if (type != START_ELEMENT) {
                 throw new IllegalStateException("First call to readElementAsArray() must be for a START_ELEMENT");
             }
+            // This will move the wrapped reader to END_ELEMENT, too: masked as
+            // CHARACTERS (see getEventType()) until the end is reported
             _typedContent = getElementText();
-            /* This will move current event to END_ELEMENT, too...
-             * But should we mask it (and claim it's, say, CHARACTERS)
-             * or expose as is? For now, let's do latter, simplest
-             */
         }
         // Ok, so what do we have left?
         String input = _typedContent;
@@ -835,7 +928,8 @@ public class Stax2ReaderAdapter
     {
         // 16-Jun-2008, tatus: Need to compensate for the fact
         //   that END_ELEMENT decrements "too early"
-        if (getEventType() == END_ELEMENT) {
+        // (note: of wrapped reader, since chunked decode masks END_ELEMENT)
+        if (super.getEventType() == END_ELEMENT) {
             return _depth+1;
         }
         return _depth;

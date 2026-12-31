@@ -12,6 +12,8 @@ Project: Stax2 API
  (contributed by @winfriedgerlach)
 #68: `Stax2ReaderAdapter`: `next()`/`nextTag()` skip `END_ELEMENT` if partial
   typed array read used up all content
+#70: `Stax2ReaderAdapter.getEventType()` returns `END_ELEMENT` instead of
+  `CHARACTERS` during partial typed array read
 
 4.3.2 (2026-10-09)
 
