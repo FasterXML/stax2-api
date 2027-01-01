@@ -75,9 +75,7 @@ class WriteRawTest
     void delegateForwardsBothArguments() throws Exception
     {
         SupportingWriter w = new SupportingWriter(stax1Writer());
-        StreamWriter2Delegate delegate = new StreamWriter2Delegate(w);
-        // constructor alone does not set the Stax2 delegate
-        delegate.setParent(w);
+        XMLStreamWriter2 delegate = new StreamWriter2Delegate(w);
         delegate.writeRaw("a", false);
         delegate.writeRaw("b", true);
         assertEquals(Arrays.asList("a/false", "b/true"), w.calls);
