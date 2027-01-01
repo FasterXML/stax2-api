@@ -167,45 +167,17 @@ public interface XMLStreamWriter2
     public void writeRaw(String text) throws XMLStreamException;
 
     /**
-     * Method that writes specified content as is, without encoding or
-     * deciphering it in any way. It will not update state of the writer
-     * (except for flushing output of previous writes, see below),
-     * nor be validated in any way. As such, care must be taken, if this
-     * method is used.
-     *<p>
-     * If a start element is still open (that is, attributes could still be
-     * written), implementations are expected to close it (by outputting
-     * the closing {@code '>'}) before writing the content. To write content
-     * within an open start element, use {@link #writeRaw(String, boolean)}.
-     *<p>
-     * Method is usually used when encapsulating output from another writer
-     * as a sub-tree, or when passing through XML fragments.
-     *<p>
-     * NOTE: since text to be written may be anything, including markup,
-     * it can not be reliably validated. Because of this, validator(s)
-     * attached to the writer will NOT be informed about writes.
+     * Method similar to {@link #writeRaw(String)} (including closing of a start
+     * element that is still open), but which only writes the specified range of
+     * given String.
      */
     public void writeRaw(String text, int offset, int length)
         throws XMLStreamException;
 
     /**
-     * Method that writes specified content as is, without encoding or
-     * deciphering it in any way. It will not update state of the writer
-     * (except for flushing output of previous writes, see below),
-     * nor be validated in any way. As such, care must be taken, if this
-     * method is used.
-     *<p>
-     * If a start element is still open (that is, attributes could still be
-     * written), implementations are expected to close it (by outputting
-     * the closing {@code '>'}) before writing the content. To write content
-     * within an open start element, use {@link #writeRaw(String, boolean)}.
-     *<p>
-     * Method is usually used when encapsulating output from another writer
-     * as a sub-tree, or when passing through XML fragments.
-     *<p>
-     * NOTE: since text to be written may be anything, including markup,
-     * it can not be reliably validated. Because of this, validator(s)
-     * attached to the writer will NOT be informed about writes.
+     * Method similar to {@link #writeRaw(String)} (including closing of a start
+     * element that is still open), but which only writes the specified range of
+     * given array.
      */
     public void writeRaw(char[] text, int offset, int length)
         throws XMLStreamException;
