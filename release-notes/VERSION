@@ -4,7 +4,7 @@ Project: Stax2 API
 = Releases
 ------------------------------------------------------------------------
 
-4.4.0 (not yet released)
+4.4.0 (01-Jan-2027)
 
 #63: Add `XMLStreamWriter2.writeRaw(String text, boolean closeOpenStart)`
   (and overloads)
@@ -12,7 +12,7 @@ Project: Stax2 API
 #75: `StreamWriter2Delegate` constructor does not set `mDelegate2`, causing
   `NullPointerException`
 
-4.3.3 (2026-12-31)
+4.3.3 (31-Dec-2026)
 
 #58: `TextBuffer` switch to `StringBuilder` for better performance
  (contributed by @winfriedgerlach)
@@ -23,7 +23,7 @@ Project: Stax2 API
 #70: `Stax2ReaderAdapter.getEventType()` returns `END_ELEMENT` instead of
   `CHARACTERS` during partial typed array read
 
-4.3.2 (2026-10-09)
+4.3.2 (09-Oct-2026)
 
 #51: Fast path for BigInteger decoding
  (contributed by @winfriedgerlach)
