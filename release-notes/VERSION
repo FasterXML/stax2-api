@@ -7,6 +7,7 @@ Project: Stax2 API
 4.4.0 (not yet released)
 
 #63: Add `XMLStreamWriter2.writeRaw(String text, boolean closeOpenStart)`
+  (and overloads)
  (requested by @kwin)
 #75: `StreamWriter2Delegate` constructor does not set `mDelegate2`, causing
   `NullPointerException`

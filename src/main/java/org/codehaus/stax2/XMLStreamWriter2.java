@@ -223,6 +223,48 @@ public interface XMLStreamWriter2
     }
 
     /**
+     * Method similar to {@link #writeRaw(String, boolean)}, but which only
+     * writes the specified range of given String.
+     *<p>
+     * Default implementation calls {@link #writeRaw(String, int, int)} if
+     * {@code closeOpenStart} is {@code true}, and otherwise
+     * {@link #writeRaw(String, boolean)}: implementations that support leaving
+     * the start element open only need to override this method for efficiency.
+     *
+     * @throws UnsupportedOperationException If {@code closeOpenStart} is
+     *   {@code false} and the implementation does not support leaving
+     *   the start element open
+     *
+     * @since 4.4
+     */
+    public default void writeRaw(String text, int offset, int length, boolean closeOpenStart)
+        throws XMLStreamException
+    {
+        if (closeOpenStart) {
+            writeRaw(text, offset, length);
+        } else {
+            writeRaw(text.substring(offset, offset + length), false);
+        }
+    }
+
+    /**
+     * Method similar to {@link #writeRaw(String, int, int, boolean)} (including
+     * behavior of the default implementation), but which writes the specified
+     * range of given array.
+     *
+     * @since 4.4
+     */
+    public default void writeRaw(char[] text, int offset, int length, boolean closeOpenStart)
+        throws XMLStreamException
+    {
+        if (closeOpenStart) {
+            writeRaw(text, offset, length);
+        } else {
+            writeRaw(new String(text, offset, length), false);
+        }
+    }
+
+    /**
      * Method that essentially copies
      * event that the specified reader has just read.
      * This can be both more convenient

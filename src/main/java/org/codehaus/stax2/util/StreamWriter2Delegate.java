@@ -120,6 +120,20 @@ public class StreamWriter2Delegate
         mDelegate2.writeRaw(text, closeOpenStart);
     }
 
+    @Override // since 4.4
+    public void writeRaw(String text, int offset, int length, boolean closeOpenStart)
+        throws XMLStreamException
+    {
+        mDelegate2.writeRaw(text, offset, length, closeOpenStart);
+    }
+
+    @Override // since 4.4
+    public void writeRaw(char[] text, int offset, int length, boolean closeOpenStart)
+        throws XMLStreamException
+    {
+        mDelegate2.writeRaw(text, offset, length, closeOpenStart);
+    }
+
     @Override
     public void writeSpace(String text) throws XMLStreamException {
         mDelegate2.writeSpace( text);
