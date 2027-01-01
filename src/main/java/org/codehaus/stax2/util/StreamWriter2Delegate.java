@@ -30,6 +30,7 @@ public class StreamWriter2Delegate
     public StreamWriter2Delegate(XMLStreamWriter2 parent)
     {
         super(parent);
+        mDelegate2 = parent;
     }
 
     @Override

@@ -6,6 +6,9 @@ Project: Stax2 API
 
 4.4.0 (not yet released)
 
+#75: `StreamWriter2Delegate` constructor does not set `mDelegate2`, causing
+  `NullPointerException`
+
 4.3.3 (2026-12-31)
 
 #58: `TextBuffer` switch to `StringBuilder` for better performance
