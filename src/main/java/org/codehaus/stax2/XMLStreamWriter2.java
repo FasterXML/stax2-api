@@ -148,10 +148,14 @@ public interface XMLStreamWriter2
     /**
      * Method that writes specified content as is, without encoding or
      * deciphering it in any way. It will not update state of the writer
-     * (except by possibly flushing output of previous writes, like
-     * finishing a start element),
+     * (except for flushing output of previous writes, see below),
      * nor be validated in any way. As such, care must be taken, if this
      * method is used.
+     *<p>
+     * If a start element is still open (that is, attributes could still be
+     * written), implementations are expected to close it (by outputting
+     * the closing {@code '>'}) before writing the content. To write content
+     * within an open start element, use {@link #writeRaw(String, boolean)}.
      *<p>
      * Method is usually used when encapsulating output from another writer
      * as a sub-tree, or when passing through XML fragments.
@@ -165,10 +169,14 @@ public interface XMLStreamWriter2
     /**
      * Method that writes specified content as is, without encoding or
      * deciphering it in any way. It will not update state of the writer
-     * (except by possibly flushing output of previous writes, like
-     * finishing a start element),
+     * (except for flushing output of previous writes, see below),
      * nor be validated in any way. As such, care must be taken, if this
      * method is used.
+     *<p>
+     * If a start element is still open (that is, attributes could still be
+     * written), implementations are expected to close it (by outputting
+     * the closing {@code '>'}) before writing the content. To write content
+     * within an open start element, use {@link #writeRaw(String, boolean)}.
      *<p>
      * Method is usually used when encapsulating output from another writer
      * as a sub-tree, or when passing through XML fragments.
@@ -183,10 +191,14 @@ public interface XMLStreamWriter2
     /**
      * Method that writes specified content as is, without encoding or
      * deciphering it in any way. It will not update state of the writer
-     * (except by possibly flushing output of previous writes, like
-     * finishing a start element),
+     * (except for flushing output of previous writes, see below),
      * nor be validated in any way. As such, care must be taken, if this
      * method is used.
+     *<p>
+     * If a start element is still open (that is, attributes could still be
+     * written), implementations are expected to close it (by outputting
+     * the closing {@code '>'}) before writing the content. To write content
+     * within an open start element, use {@link #writeRaw(String, boolean)}.
      *<p>
      * Method is usually used when encapsulating output from another writer
      * as a sub-tree, or when passing through XML fragments.
@@ -197,6 +209,46 @@ public interface XMLStreamWriter2
      */
     public void writeRaw(char[] text, int offset, int length)
         throws XMLStreamException;
+
+    /**
+     * Method similar to {@link #writeRaw(String)}, but which allows caller to
+     * specify whether a start element that is still open is to be closed
+     * before writing the content. Leaving it open makes it possible to, for
+     * example, add indentation between attributes.
+     *<p>
+     * If {@code closeOpenStart} is {@code false} and a start element is open, it
+     * is left open, so that attributes and namespace declarations may still be
+     * written after this call. Caller is responsible for ensuring that
+     * the content is legal within a start tag, and for including any white space
+     * needed. If no start element is open, {@code closeOpenStart} has no effect.
+     *<p>
+     * Default implementation calls {@link #writeRaw(String)} if
+     * {@code closeOpenStart} is {@code true}, and otherwise throws
+     * {@link UnsupportedOperationException} (whether or not a start element is
+     * open), as leaving the start element open requires support by the stream
+     * writer implementation.
+     *
+     * @param text Content to write as is
+     * @param closeOpenStart Whether to close start element that is still open,
+     *   if any, before writing content ({@code true}); or to leave it open
+     *   ({@code false})
+     *
+     * @throws UnsupportedOperationException If {@code closeOpenStart} is
+     *   {@code false} and the implementation does not support leaving
+     *   the start element open
+     *
+     * @since 4.4
+     */
+    public default void writeRaw(String text, boolean closeOpenStart)
+        throws XMLStreamException
+    {
+        if (!closeOpenStart) {
+            throw new UnsupportedOperationException(
+                    "writeRaw(String, boolean) with `closeOpenStart` of `false` not supported by "
+                    +getClass().getName());
+        }
+        writeRaw(text);
+    }
 
     /**
      * Method that essentially copies

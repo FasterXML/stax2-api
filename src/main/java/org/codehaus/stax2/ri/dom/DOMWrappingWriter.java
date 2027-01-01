@@ -428,6 +428,13 @@ public abstract class DOMWrappingWriter
         reportUnsupported("writeRaw()");
     }
 
+    @Override // since 4.4
+    public void writeRaw(String text, boolean closeOpenStart)
+        throws XMLStreamException
+    {
+        reportUnsupported("writeRaw()");
+    }
+
     @Override
     public void copyEventFromReader(XMLStreamReader2 r, boolean preserveEventData)
         throws XMLStreamException

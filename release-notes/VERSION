@@ -6,6 +6,9 @@ Project: Stax2 API
 
 4.4.0 (not yet released)
 
+#63: Add `XMLStreamWriter2.writeRaw(String text, boolean closeOpenStart)`
+ (requested by @kwin)
+
 4.3.3 (2026-12-31)
 
 #58: `TextBuffer` switch to `StringBuilder` for better performance
