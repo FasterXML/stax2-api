@@ -4,7 +4,9 @@ Project: Stax2 API
 = Releases
 ------------------------------------------------------------------------
 
-4.3.3 (not yet released)
+4.4.0 (not yet released)
+
+4.3.3 (2026-12-31)
 
 #58: `TextBuffer` switch to `StringBuilder` for better performance
  (contributed by @winfriedgerlach)
